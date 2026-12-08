@@ -131,4 +131,3 @@ class ExactDistribution(BaseDistribution):
             self._categories.pop()
 
         return category
-
