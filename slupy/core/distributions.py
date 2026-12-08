@@ -99,29 +99,36 @@ class RandomDistribution(BaseDistribution):
 
 
 class ExactDistribution(BaseDistribution):
-    """Distributes categories to 100% exact proportions per sample_size cycle."""
+    """Distributes categories to exact proportions per sample_size cycle."""
 
     def __init__(
             self,
             *,
             distribution: Dict[str, Union[int, float]],
-            shuffle: bool = True,
+            shuffle: bool = False,
         ) -> None:
         super().__init__(distribution=distribution)
         self.shuffle = shuffle
-        self._pool: List[str] = []
+        self._remaining: Dict[str, int] = {}
+        self._categories: List[str] = []
+        self._refill_pool()
 
     def _refill_pool(self) -> None:
-        self._pool = [
-            category
-            for category, count in self.limits.items()
-            for _ in range(count)
-        ]
+        self._remaining = dict(self.limits)
+        self._categories = list(self.limits)
+
         if self.shuffle:
-            random.shuffle(self._pool)
+            random.shuffle(self._categories)
 
     def compute_category(self) -> str:
-        if not self._pool:
+        if not self._categories:
             self._refill_pool()
-        return self._pool.pop()
+
+        category = self._categories[-1]
+        self._remaining[category] -= 1
+
+        if self._remaining[category] == 0:
+            self._categories.pop()
+
+        return category
 
